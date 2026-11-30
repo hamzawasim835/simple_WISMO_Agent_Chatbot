@@ -34,7 +34,7 @@ def get_order_status(orderID):
 
     # Searching the dictionary
     if (orderID.strip().upper() in datadict):
-        status =  datadict[key]
+        status = datadict[orderID.strip().upper()]
         return status
     return ("Order not found.")
 
@@ -68,13 +68,16 @@ tools = [
     Tool(
         name="get_order_status",  
         func=get_order_status,  
-        description="checks dictionary and returns current order status",
+        description="Takes an order code from user, checks the dictionary for it,and returns current order status. Do not respond to a user's inquiry without using this tool" \
+        "and checking the order status from the record first",
     ),
     StructuredTool.from_function(
         func=process_returns,
         name="process_returns",
         description="Used to approve a return. Requires a valid Order ID and a Reason. If user" \
-        "doesn't provide a reason, keep asking them for one until they give one",
+        "doesn't provide a reason, keep asking them for one until they give one. If user doesn't provide an order number, keep " \
+        "asking for one until they provide it. Do not proceed with processing the return until the user has provided both a reason and a " \
+        "order number. Do not invoke the tool until user has provided all needed arguments.",
         args_schema=ReturnInput # This is the magic ingredient
     )
 ]
@@ -103,12 +106,13 @@ agent = create_structured_chat_agent(
 agent_executor = AgentExecutor.from_agent_and_tools(
     agent=agent,
     tools=tools,
-    verbose=False,
+    verbose=True,
     memory=memory,
     handle_parsing_errors=True,
 )
 
 if __name__ == "__main__":
+    print(get_order_status("ORD840219"))
     while True:
         user_input = input("User: ")
         if user_input.lower() == "exit":
