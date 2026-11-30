@@ -35,7 +35,8 @@ def get_order_status(orderID):
     # Searching the dictionary
     if (orderID.strip().upper() in datadict):
         status = datadict[orderID.strip().upper()]
-        return status
+        #return status
+        return f"Order {orderID} has the current status: {status.strip()}."
     return ("Order not found.")
 
 # Return Processing
@@ -68,8 +69,10 @@ tools = [
     Tool(
         name="get_order_status",  
         func=get_order_status,  
-        description="Takes an order code from user, checks the dictionary for it,and returns current order status. Do not respond to a user's inquiry without using this tool" \
-        "and checking the order status from the record first",
+        description= "Retrieves the current status of an order using its order ID. "
+                "If the order ID is missing, ask the user for it. "
+                "Once the tool returns a status, provide a final answer "
+                "to the user."
     ),
     StructuredTool.from_function(
         func=process_returns,
@@ -78,7 +81,12 @@ tools = [
         "doesn't provide a reason, keep asking them for one until they give one. If user doesn't provide an order number, keep " \
         "asking for one until they provide it. Do not proceed with processing the return until the user has provided both a reason and a " \
         "order number. Do not invoke the tool until user has provided all needed arguments.",
-        args_schema=ReturnInput # This is the magic ingredient
+        args_schema=ReturnInput, 
+        handle_validation_error=(
+            "A valid order ID and a return reason are required. "
+            "Ask the user for any missing information. "
+            "Do not invent a reason."
+        )
     )
 ]
 
@@ -112,18 +120,11 @@ agent_executor = AgentExecutor.from_agent_and_tools(
 )
 
 if __name__ == "__main__":
-    print(get_order_status("ORD840219"))
     while True:
         user_input = input("User: ")
+
         if user_input.lower() == "exit":
             break
 
-        # Add the user's message to the conversation memory
-        memory.chat_memory.add_message(HumanMessage(content=user_input))
-
-        # Invoke the agent with the user input and the current chat history
         response = agent_executor.invoke({"input": user_input})
         print("Bot:", response["output"])
-
-        # Add the agent's response to the conversation memory
-        memory.chat_memory.add_message(AIMessage(content=response["output"]))
